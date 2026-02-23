@@ -1,0 +1,1331 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Spis pojazdów AMW - KO</title>
+  <style>
+    :root{
+      --bg:#0b0f19;
+      --card:#111a2e;
+      --text:#e9eefc;
+      --muted:#aab6dd;
+      --accent:#7c5cff;
+      --ok:#2ee59d;
+      --bad:#ff4d6d;
+      --line: rgba(255,255,255,.10);
+      --shadow: 0 12px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family: var(--sans);
+      color: var(--text);
+      background: radial-gradient(1000px 600px at 20% 0%, rgba(124,92,255,.25), transparent 60%),
+                  radial-gradient(900px 600px at 90% 10%, rgba(46,229,157,.20), transparent 55%),
+                  var(--bg);
+      min-height:100vh;
+      padding: 22px;
+    }
+
+    header{
+      max-width: 1200px;
+      margin: 0 auto 18px;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap: 14px;
+    }
+
+    .title{ display:flex; flex-direction:column; gap:8px; }
+    h1{ font-size: clamp(20px, 3vw, 30px); margin:0; letter-spacing: .2px; }
+    .sub{ margin:0; color: var(--muted); line-height: 1.3; max-width: 78ch; }
+
+    .top-actions{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+      align-items:center;
+    }
+
+    .btn{
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor:pointer;
+      transition: transform .06s ease, background .2s ease, border-color .2s ease;
+      font-weight: 700;
+      letter-spacing: .2px;
+      display:inline-flex; align-items:center; gap:8px;
+      user-select:none;
+    }
+    .btn:hover{ background: rgba(255,255,255,.10); border-color: rgba(255,255,255,.18); }
+    .btn:active{ transform: scale(.98); }
+    .btn.primary{ background: rgba(124,92,255,.20); border-color: rgba(124,92,255,.40); }
+    .btn.primary:hover{ background: rgba(124,92,255,.28); }
+    .btn.good{ background: rgba(46,229,157,.16); border-color: rgba(46,229,157,.35); }
+    .btn.bad{ background: rgba(255,77,109,.16); border-color: rgba(255,77,109,.35); }
+
+    .wrap{
+      max-width: 1200px;
+      margin: 0 auto;
+      display:flex;
+      flex-direction:column;
+      gap: 16px;
+    }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card-inner{ padding: 16px; }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1.2fr .9fr .9fr 1.1fr auto;
+      gap: 10px;
+      align-items:end;
+    }
+
+    label{
+      display:block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    input{
+      width:100%;
+      background: rgba(0,0,0,.25);
+      border: 1px solid rgba(255,255,255,.14);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      outline:none;
+      transition: border-color .2s ease, background .2s ease;
+    }
+    input:focus{
+      border-color: rgba(124,92,255,.55);
+      background: rgba(0,0,0,.35);
+    }
+
+    .two-cols{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 920px){
+      .grid{ grid-template-columns: 1fr 1fr; }
+      .grid .full{ grid-column: 1 / -1; }
+      .two-cols{ grid-template-columns: 1fr; }
+      header{ flex-direction:column; align-items:stretch; }
+      .top-actions{ justify-content:flex-start; }
+    }
+
+    .list-head{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(0,0,0,.16);
+    }
+    .list-title{
+      display:flex; align-items:center; gap:10px;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: .2px;
+    }
+    .pill{
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-weight: 800;
+    }
+    .pill.ok{ border-color: rgba(46,229,157,.35); color: rgba(46,229,157,.95); background: rgba(46,229,157,.10); }
+    .pill.bad{ border-color: rgba(255,77,109,.35); color: rgba(255,77,109,.95); background: rgba(255,77,109,.10); }
+
+    table{
+      width:100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td{
+      text-align:left;
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+      vertical-align: top;
+    }
+    th{
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 900;
+      background: rgba(0,0,0,.12);
+      position: sticky;
+      top:0;
+      z-index: 1;
+    }
+    td.vin{
+      font-family: var(--mono);
+      letter-spacing: .3px;
+      white-space: nowrap;
+    }
+    tr:hover td{ background: rgba(255,255,255,.04); }
+
+    .row-actions{
+      display:flex; gap:8px; align-items:center; justify-content:flex-end;
+    }
+
+    .icon-btn{
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      cursor:pointer;
+      display:inline-flex; align-items:center; justify-content:center;
+      transition: transform .06s ease, background .2s ease, border-color .2s ease;
+      user-select:none;
+      font-size: 15px;
+    }
+    .icon-btn:hover{ background: rgba(255,255,255,.10); border-color: rgba(255,255,255,.18); }
+    .icon-btn:active{ transform: scale(.98); }
+
+    .muted{ color: var(--muted); }
+    .footer-note{
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+      line-height:1.35;
+    }
+
+    /* Search */
+    .search-row{
+      display:flex;
+      gap: 10px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+    }
+    .search-box{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex: 1;
+      min-width: 260px;
+    }
+    .search-box input{
+      flex:1;
+      min-width: 220px;
+    }
+
+    /* Modal */
+    .modal-backdrop{
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.55);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal{
+      width: min(720px, 100%);
+      background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.06));
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 18px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.55);
+      overflow:hidden;
+    }
+    .modal-head{
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.16);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+    }
+    .modal-title{
+      font-weight: 900;
+      letter-spacing: .2px;
+    }
+    .modal-body{ padding: 16px; display:flex; flex-direction:column; gap:10px; }
+    .modal-actions{
+      padding: 14px 16px;
+      border-top: 1px solid rgba(255,255,255,.12);
+      display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;
+      background: rgba(0,0,0,.12);
+    }
+
+    /* Overview modal bigger table area */
+    .modal-table-wrap{
+      max-height: 62vh;
+      overflow:auto;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 14px;
+    }
+
+    /* Highlight rows with VIN starting with L */
+    tr.hl-bad td{
+      background: rgba(255,77,109,.18) !important;
+      border-bottom-color: rgba(255,77,109,.22);
+    }
+    tr.hl-bad td.vin{
+      color: rgba(255,77,109,.95);
+      font-weight: 900;
+    }
+
+    /* Lock screen */
+    .lock{
+      position: fixed;
+      inset: 0;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding: 18px;
+      z-index: 100;
+      background: radial-gradient(900px 600px at 30% 0%, rgba(124,92,255,.28), transparent 60%),
+                  radial-gradient(900px 600px at 90% 10%, rgba(46,229,157,.18), transparent 55%),
+                  rgba(5,8,14,.92);
+      backdrop-filter: blur(6px);
+    }
+    .lock-card{
+      width: min(520px, 100%);
+      border-radius: 22px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.06));
+      box-shadow: 0 24px 70px rgba(0,0,0,.60);
+      overflow:hidden;
+    }
+    .lock-head{
+      padding: 18px 18px 12px;
+      border-bottom: 1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.14);
+    }
+    .lock-head h2{
+      margin:0;
+      font-size: 18px;
+      letter-spacing: .2px;
+    }
+    .lock-body{
+      padding: 16px 18px 18px;
+      display:flex;
+      flex-direction:column;
+      gap: 10px;
+    }
+    .lock-row{
+      display:flex; gap:10px; flex-wrap:wrap;
+    }
+    .lock-row .btn{ justify-content:center; }
+
+    /* Print letterhead */
+    .print-only{ display:none; }
+    @media print{
+      body{ background: #fff; color:#000; padding: 0; }
+      header, #inputCard, #whiteCard, #toolsCard, #searchCard, #lockScreen, #modalBackdrop, #overviewBackdrop { display:none !important; }
+
+      /* druk: zostawiamy jak było (blackCard) */
+      #blackCard{
+        display:block !important;
+        border:none;
+        box-shadow:none;
+        border-radius:0;
+        background: transparent;
+      }
+
+      .print-only{ display:block !important; }
+
+      .print-header{
+        padding: 18px 22px 12px;
+        border-bottom: 2px solid #111;
+      }
+      .print-header .kicker{
+        font-size: 11px;
+        letter-spacing: .6px;
+        text-transform: uppercase;
+        color: #111;
+        font-weight: 800;
+      }
+      .print-header .dept{
+        font-size: 18px;
+        font-weight: 900;
+        margin-top: 6px;
+      }
+      .print-header .role{
+        font-size: 13px;
+        margin-top: 2px;
+        font-weight: 700;
+      }
+      .print-meta{
+        display:flex;
+        justify-content:space-between;
+        gap: 12px;
+        margin-top: 10px;
+        font-size: 12px;
+        color:#111;
+      }
+
+      .list-head{ background: transparent; border-bottom: 1px solid #ddd; padding: 10px 22px; }
+      .card-inner{ padding: 0; }
+
+      table{ font-size: 11.5px; }
+      th{ background: #f3f3f3; color:#111; position: static; }
+      td, th{ border-bottom: 1px solid #ddd; padding: 8px 10px; }
+      td.vin{ font-family: var(--mono); }
+
+      .pill{ border-color:#ddd; color:#111; background: #f7f7f7; }
+      .row-actions{ display:none !important; }
+
+      .print-footer{
+        padding: 14px 22px 18px;
+        border-top: 1px solid #ddd;
+        font-size: 12px;
+        display:flex;
+        justify-content:space-between;
+        gap: 18px;
+        margin-top: 10px;
+      }
+      .sig{
+        min-width: 260px;
+        text-align:right;
+      }
+      .sig .line{
+        margin-top: 18px;
+        border-top: 1px solid #111;
+        height: 1px;
+      }
+      .sig .label{
+        margin-top: 6px;
+        font-weight: 700;
+      }
+    }
+
+    /* PDF staging area (hidden) */
+    #pdfStage{
+      position: fixed;
+      left: -99999px;
+      top: 0;
+      width: 794px; /* ~A4 width at 96dpi (ish) */
+      background: #ffffff;
+      color: #111;
+      padding: 18px;
+      font-family: var(--sans);
+    }
+    #pdfStage h2{
+      margin: 0 0 10px;
+      font-size: 16px;
+      letter-spacing: .2px;
+    }
+    #pdfStage .meta{
+      font-size: 11px;
+      color: #333;
+      margin-bottom: 12px;
+      display:flex;
+      justify-content:space-between;
+      gap: 10px;
+      flex-wrap:wrap;
+    }
+    #pdfStage table{
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+    #pdfStage th, #pdfStage td{
+      border-bottom: 1px solid #e3e3e3;
+      padding: 7px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    #pdfStage th{
+      background: #f3f3f3;
+      font-weight: 900;
+      color:#111;
+    }
+    #pdfStage td.vin{
+      font-family: var(--mono);
+      white-space: nowrap;
+    }
+    #pdfStage tr.hl-bad td{
+      background: rgba(255,77,109,.20);
+    }
+    #pdfStage tr.hl-bad td.vin{
+      color: rgba(220,30,70,1);
+      font-weight: 900;
+    }
+    #pdfStage .foot{
+      margin-top: 10px;
+      font-size: 10.5px;
+      color: #333;
+      display:flex;
+      justify-content:space-between;
+      gap: 10px;
+      flex-wrap:wrap;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LOCK SCREEN -->
+  <div class="lock" id="lockScreen" aria-hidden="true">
+    <div class="lock-card">
+      <div class="lock-head">
+        <h2>🔒 Dostęp chroniony</h2>
+      </div>
+      <div class="lock-body">
+        <div>
+          <label for="passInput">Hasło</label>
+          <input id="passInput" type="password" placeholder="Wpisz hasło" autocomplete="current-password" />
+        </div>
+        <div class="lock-row">
+          <button class="btn good" id="unlockBtn" style="flex:1;">✅ Odblokuj</button>
+          <button class="btn" id="unlockResetBtn" style="flex:1;">🧼 Wyczyść dane i zostań</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT MODAL -->
+  <div class="modal-backdrop" id="modalBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <div class="modal-title" id="modalTitle">✏️ Edycja właściciela</div>
+        <button class="icon-btn" id="modalClose" title="Zamknij">✖️</button>
+      </div>
+      <div class="modal-body">
+        <div class="muted" id="modalInfo"></div>
+        <div>
+          <label for="editOwnerInput">Nowe imię i nazwisko</label>
+          <input id="editOwnerInput" placeholder="np. Jan Kowalski" />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="modalCancel">Anuluj</button>
+        <button class="btn primary" id="modalSave">Zapisz</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OVERVIEW MODAL -->
+  <div class="modal-backdrop" id="overviewBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="overviewTitle">
+      <div class="modal-head">
+        <div class="modal-title" id="overviewTitle">📋 Całe zestawienie</div>
+        <button class="icon-btn" id="overviewClose" title="Zamknij">✖️</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="muted" id="overviewInfo"></div>
+
+        <div class="modal-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Właściciel</th>
+                <th>Marka</th>
+                <th>Model</th>
+                <th>VIN</th>
+              </tr>
+            </thead>
+            <tbody id="overviewBody"></tbody>
+          </table>
+        </div>
+
+        <div class="footer-note" style="margin-top:6px;">
+          Tip: działa na filtrze z wyszukiwarki. VIN na „L…” leci na czerwono jak na czerwonym dywanie 💃🟥
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn" id="overviewCopyBtn">📋 Kopiuj (CSV)</button>
+        <button class="btn primary" id="overviewPdfBtn">📄 Eksport PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PDF hidden stage -->
+  <div id="pdfStage" aria-hidden="true"></div>
+
+  <header>
+    <div class="title">
+      <h1>Spis pojazdów AMW 🚗</h1>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn" id="overviewBtn" title="Pokaż pełne zestawienie (jedna tabela)">📋 Całe zestawienie</button>
+      <button class="btn primary" id="exportPdfBtn" title="Eksportuj pełne zestawienie do PDF">📄 Eksport PDF</button>
+
+      <button class="btn primary" id="exportBtn" title="Eksportuj dane do JSON">⬇️ Export JSON</button>
+      <button class="btn" id="importBtn" title="Importuj dane z pliku JSON">⬆️ Import JSON</button>
+      <input type="file" id="fileInput" accept="application/json" hidden />
+      <button class="btn bad" id="printBlackBtn" title="Wydrukuj czarną listę">🖨️ Drukuj Blacklistę</button>
+      <button class="btn" id="lockBtn" title="Zablokuj aplikację">🔒 Zablokuj</button>
+      <button class="btn" id="clearAllBtn" title="Usuń wszystkie wpisy">🧹 Wyczyść wszystko</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+
+    <div class="card" id="searchCard">
+      <div class="card-inner">
+        <div class="search-row">
+          <div class="search-box">
+            <div style="min-width: 120px; font-weight: 900;">🔎 Wyszukaj</div>
+            <input id="searchInput" placeholder="Szukaj po VIN lub nazwisku (działa na obie listy)" />
+            <button class="btn" id="clearSearchBtn">✖️ Wyczyść</button>
+          </div>
+          <div class="muted" id="stats"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="inputCard">
+      <div class="card-inner">
+        <div class="grid">
+          <div>
+            <label for="owner">Imię i nazwisko</label>
+            <input id="owner" placeholder="np. Jan Kowalski" autocomplete="name" />
+          </div>
+          <div>
+            <label for="make">Marka</label>
+            <input id="make" placeholder="np. Toyota" />
+          </div>
+          <div>
+            <label for="model">Model</label>
+            <input id="model" placeholder="np. Corolla" />
+          </div>
+          <div>
+            <label for="vin">VIN</label>
+            <input id="vin" placeholder="np. L123... albo WBA..." style="font-family:var(--mono)" />
+          </div>
+          <div class="full">
+            <button class="btn good" id="addBtn" style="width:100%; justify-content:center;">➕ Dodaj pojazd</button>
+            <div class="footer-note"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="toolsCard">
+      <div class="card-inner" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <button class="btn" id="sortBtn" title="Sortuj po VIN (A→Z)">↕️ Sortuj VIN</button>
+          <button class="btn" id="dedupeBtn" title="Usuń duplikaty po VIN">🧬 Usuń duplikaty</button>
+        </div>
+        <div class="muted"></div>
+      </div>
+    </div>
+
+    <div class="two-cols">
+      <div class="card" id="whiteCard">
+        <div class="list-head">
+          <div class="list-title">Biała lista <span class="pill ok" id="whiteCount">0</span></div>
+          <span class="muted">VIN ≠ zaczyna się na L</span>
+        </div>
+        <div class="card-inner" style="padding:0;">
+          <div style="max-height: 420px; overflow:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Właściciel</th>
+                  <th>Marka</th>
+                  <th>Model</th>
+                  <th>VIN</th>
+                  <th style="text-align:right;">Akcje</th>
+                </tr>
+              </thead>
+              <tbody id="whiteBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="blackCard">
+        <!-- PRINT HEADER (only in print) -->
+        <div class="print-only print-header">
+          <div class="kicker">DOKUMENT WEWNĘTRZNY — ZESTAWIENIE</div>
+          <div class="dept">Wydział Ochrony Informacji Niejawnych</div>
+          <div class="role">Komendant Ochrony</div>
+          <div class="print-meta">
+            <div id="printDate"></div>
+            <div id="printCounts"></div>
+          </div>
+        </div>
+
+        <div class="list-head">
+          <div class="list-title">Czarna lista <span class="pill bad" id="blackCount">0</span></div>
+          <span class="muted">VIN zaczyna się na L</span>
+        </div>
+
+        <div class="card-inner" style="padding:0;">
+          <div style="max-height: 420px; overflow:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Właściciel</th>
+                  <th>Marka</th>
+                  <th>Model</th>
+                  <th>VIN</th>
+                  <th style="text-align:right;">Akcje</th>
+                </tr>
+              </thead>
+              <tbody id="blackBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- PRINT FOOTER (only in print) -->
+        <div class="print-only print-footer">
+          <div>
+            <div style="font-weight:800;">Uwagi:</div>
+            <div style="margin-top:6px; color:#111;">
+              Zestawienie wygenerowano automatycznie na podstawie wpisów w systemie lokalnym.
+            </div>
+          </div>
+          <div class="sig">
+            <div style="font-weight:900;">Komendant Ochrony</div>
+            <div class="line"></div>
+            <div class="label">podpis / pieczęć</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- libs for PDF (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+<script>
+(() => {
+  const PASS_HASH_HEX = "488b369c1b9d804c3895e1ffd525067c8c53e0bef315081209e1f5c95d84fb1e";
+  const UNLOCK_KEY = "woin_unlocked_session_v1";
+
+  // === DATA ===
+  const STORAGE_KEY = "vin_sorter_records_v2";
+
+  /** @type {{id:string, owner:string, make:string, model:string, vin:string, createdAt:number}[]} */
+  let records = [];
+
+  // Elements
+  const ownerEl = document.getElementById("owner");
+  const makeEl  = document.getElementById("make");
+  const modelEl = document.getElementById("model");
+  const vinEl   = document.getElementById("vin");
+
+  const addBtn = document.getElementById("addBtn");
+  const exportBtn = document.getElementById("exportBtn");
+  const exportPdfBtn = document.getElementById("exportPdfBtn");
+  const overviewBtn = document.getElementById("overviewBtn");
+
+  const importBtn = document.getElementById("importBtn");
+  const fileInput = document.getElementById("fileInput");
+  const clearAllBtn = document.getElementById("clearAllBtn");
+  const printBlackBtn = document.getElementById("printBlackBtn");
+  const lockBtn = document.getElementById("lockBtn");
+
+  const sortBtn = document.getElementById("sortBtn");
+  const dedupeBtn = document.getElementById("dedupeBtn");
+
+  const whiteBody = document.getElementById("whiteBody");
+  const blackBody = document.getElementById("blackBody");
+  const whiteCount = document.getElementById("whiteCount");
+  const blackCount = document.getElementById("blackCount");
+  const stats = document.getElementById("stats");
+
+  const searchInput = document.getElementById("searchInput");
+  const clearSearchBtn = document.getElementById("clearSearchBtn");
+
+  // Print meta
+  const printDate = document.getElementById("printDate");
+  const printCounts = document.getElementById("printCounts");
+
+  // Lock screen
+  const lockScreen = document.getElementById("lockScreen");
+  const passInput = document.getElementById("passInput");
+  const unlockBtn = document.getElementById("unlockBtn");
+  const unlockResetBtn = document.getElementById("unlockResetBtn");
+
+  // Modal (edit owner)
+  const modalBackdrop = document.getElementById("modalBackdrop");
+  const modalClose = document.getElementById("modalClose");
+  const modalCancel = document.getElementById("modalCancel");
+  const modalSave = document.getElementById("modalSave");
+  const modalInfo = document.getElementById("modalInfo");
+  const editOwnerInput = document.getElementById("editOwnerInput");
+  let modalEditingId = null;
+
+  // Overview modal
+  const overviewBackdrop = document.getElementById("overviewBackdrop");
+  const overviewClose = document.getElementById("overviewClose");
+  const overviewBody = document.getElementById("overviewBody");
+  const overviewInfo = document.getElementById("overviewInfo");
+  const overviewPdfBtn = document.getElementById("overviewPdfBtn");
+  const overviewCopyBtn = document.getElementById("overviewCopyBtn");
+
+  // PDF stage
+  const pdfStage = document.getElementById("pdfStage");
+
+  const uid = () => crypto.randomUUID ? crypto.randomUUID() : ("id_" + Math.random().toString(16).slice(2) + Date.now());
+
+  function normalizeVin(vin){
+    return (vin || "").replace(/\s+/g, "").toUpperCase();
+  }
+  function isBlacklisted(vin){
+    return normalizeVin(vin).startsWith("L");
+  }
+
+  function escapeHtml(s){
+    return String(s)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
+  }
+
+  function save(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      version: 2,
+      exportedAt: Date.now(),
+      records
+    }, null, 2));
+  }
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return;
+      const data = JSON.parse(raw);
+      if(data && Array.isArray(data.records)){
+        records = data.records.map(r => ({
+          id: r.id || uid(),
+          owner: String(r.owner ?? ""),
+          make: String(r.make ?? ""),
+          model: String(r.model ?? ""),
+          vin: normalizeVin(String(r.vin ?? "")),
+          createdAt: Number(r.createdAt ?? Date.now())
+        }));
+      }
+    }catch(e){
+      console.warn("Nie udało się wczytać danych:", e);
+    }
+  }
+
+  function rowHtml(r){
+    return `
+      <tr data-id="${escapeHtml(r.id)}">
+        <td>${escapeHtml(r.owner)}</td>
+        <td>${escapeHtml(r.make)}</td>
+        <td>${escapeHtml(r.model)}</td>
+        <td class="vin">${escapeHtml(r.vin)}</td>
+        <td>
+          <div class="row-actions">
+            <button class="icon-btn" data-act="edit" title="Edytuj właściciela">✏️</button>
+            <button class="icon-btn" data-act="copy" title="Skopiuj VIN">📋</button>
+            <button class="icon-btn" data-act="del" title="Usuń wpis">🗑️</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }
+
+  function getFilteredRecords(){
+    const q = (searchInput.value || "").trim().toUpperCase();
+    if(!q) return records;
+
+    return records.filter(r => {
+      const vin = (r.vin || "").toUpperCase();
+      const owner = (r.owner || "").toUpperCase();
+      return vin.includes(q) || owner.includes(q);
+    });
+  }
+
+  function render(){
+    const filtered = getFilteredRecords();
+
+    const white = [];
+    const black = [];
+
+    for(const r of filtered){
+      (isBlacklisted(r.vin) ? black : white).push(r);
+    }
+
+    whiteBody.innerHTML = white.map(r => rowHtml(r)).join("");
+    blackBody.innerHTML = black.map(r => rowHtml(r)).join("");
+
+    const total = records.length;
+    const totalBlack = records.filter(r => isBlacklisted(r.vin)).length;
+    const totalWhite = total - totalBlack;
+
+    const fTotal = filtered.length;
+    const fBlack = black.length;
+    const fWhite = white.length;
+
+    whiteCount.textContent = fWhite;
+    blackCount.textContent = fBlack;
+
+    const q = (searchInput.value || "").trim();
+    stats.textContent = q
+      ? `Filtr: "${q}" • Wyniki: ${fTotal} (Biała ${fWhite} / Czarna ${fBlack}) • Łącznie w bazie: ${total}`
+      : `Łącznie: ${total} • Biała: ${totalWhite} • Czarna: ${totalBlack}`;
+
+    const now = new Date();
+    printDate.textContent = `Data wygenerowania: ${now.toLocaleString("pl-PL")}`;
+    printCounts.textContent = `Czarna lista (VIN na "L"): ${totalBlack} pozycji`;
+  }
+
+  function clearInputs(){
+    ownerEl.value = "";
+    makeEl.value = "";
+    modelEl.value = "";
+    vinEl.value = "";
+    ownerEl.focus();
+  }
+
+  function addRecord(){
+    const owner = ownerEl.value.trim();
+    const make  = makeEl.value.trim();
+    const model = modelEl.value.trim();
+    const vin   = normalizeVin(vinEl.value);
+
+    if(!owner || !make || !model || !vin){
+      alert("Uzupełnij wszystkie pola (imię i nazwisko, marka, model, VIN).");
+      return;
+    }
+
+    records.unshift({
+      id: uid(),
+      owner,
+      make,
+      model,
+      vin,
+      createdAt: Date.now()
+    });
+
+    save();
+    render();
+    clearInputs();
+  }
+
+  function deleteRecord(id){
+    records = records.filter(r => r.id !== id);
+    save();
+    render();
+  }
+
+  function copyVin(id){
+    const rec = records.find(r => r.id === id);
+    if(!rec) return;
+    navigator.clipboard?.writeText(rec.vin)
+      .then(() => {
+        stats.textContent = `Skopiowano VIN: ${rec.vin}`;
+        setTimeout(() => render(), 900);
+      })
+      .catch(() => alert("Nie mogę skopiować do schowka w tej przeglądarce."));
+  }
+
+  function openEditOwner(id){
+    const rec = records.find(r => r.id === id);
+    if(!rec) return;
+
+    modalEditingId = id;
+    modalInfo.textContent = `VIN: ${rec.vin} • ${rec.make} ${rec.model}`;
+    editOwnerInput.value = rec.owner || "";
+    modalBackdrop.style.display = "flex";
+    modalBackdrop.setAttribute("aria-hidden", "false");
+    setTimeout(() => editOwnerInput.focus(), 0);
+  }
+
+  function closeModal(){
+    modalEditingId = null;
+    modalBackdrop.style.display = "none";
+    modalBackdrop.setAttribute("aria-hidden", "true");
+  }
+
+  function saveEditOwner(){
+    if(!modalEditingId) return;
+    const newOwner = (editOwnerInput.value || "").trim();
+    if(!newOwner){
+      alert("Właściciel nie może być pusty.");
+      return;
+    }
+    const rec = records.find(r => r.id === modalEditingId);
+    if(!rec) return;
+
+    rec.owner = newOwner;
+    save();
+    render();
+    closeModal();
+  }
+
+  function exportJson(){
+    const payload = {
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      records
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `woin_vin_listy_${new Date().toISOString().slice(0,19).replaceAll(":","-")}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function importJsonFile(file){
+    const reader = new FileReader();
+    reader.onload = () => {
+      try{
+        const data = JSON.parse(String(reader.result || "{}"));
+        if(!data || !Array.isArray(data.records)) throw new Error("Zły format pliku (brak records).");
+
+        const imported = data.records.map(r => ({
+          id: r.id || uid(),
+          owner: String(r.owner ?? ""),
+          make: String(r.make ?? ""),
+          model: String(r.model ?? ""),
+          vin: normalizeVin(String(r.vin ?? "")),
+          createdAt: Number(r.createdAt ?? Date.now())
+        })).filter(r => r.owner && r.make && r.model && r.vin);
+
+        records = [...imported, ...records];
+        save();
+        render();
+        alert(`Zaimportowano ${imported.length} wpisów ✅`);
+      }catch(e){
+        alert("Import nie wyszedł 😵‍💫\n" + (e?.message || e));
+      }finally{
+        fileInput.value = "";
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function clearAll(){
+    if(!confirm("Na pewno wyczyścić wszystko? To usuwa dane z tej przeglądarki.")) return;
+    records = [];
+    save();
+    render();
+  }
+
+  let sortAsc = true;
+  function sortByVin(){
+    records.sort((a,b) => {
+      const av = a.vin || "";
+      const bv = b.vin || "";
+      return sortAsc ? av.localeCompare(bv) : bv.localeCompare(av);
+    });
+    sortAsc = !sortAsc;
+    save();
+    render();
+  }
+
+  function dedupe(){
+    const seen = new Set();
+    const deduped = [];
+    for(const r of records){
+      if(seen.has(r.vin)) continue;
+      seen.add(r.vin);
+      deduped.push(r);
+    }
+    const removed = records.length - deduped.length;
+    records = deduped;
+    save();
+    render();
+    alert(removed ? `Usunięto duplikaty: ${removed}` : "Brak duplikatów ✨");
+  }
+
+  function printBlacklist(){
+    window.print();
+  }
+
+  // ===== AUTH =====
+  async function sha256Hex(text){
+    const enc = new TextEncoder().encode(text);
+    const buf = await crypto.subtle.digest("SHA-256", enc);
+    const bytes = new Uint8Array(buf);
+    return [...bytes].map(b => b.toString(16).padStart(2,"0")).join("");
+  }
+
+  function isUnlocked(){
+    return sessionStorage.getItem(UNLOCK_KEY) === "1";
+  }
+
+  function lock(){
+    sessionStorage.removeItem(UNLOCK_KEY);
+    showLock();
+  }
+
+  function showLock(){
+    lockScreen.style.display = "flex";
+    lockScreen.setAttribute("aria-hidden", "false");
+    setTimeout(() => passInput.focus(), 0);
+  }
+
+  function hideLock(){
+    lockScreen.style.display = "none";
+    lockScreen.setAttribute("aria-hidden", "true");
+    passInput.value = "";
+  }
+
+  async function tryUnlock(){
+    const pass = passInput.value || "";
+    const hex = await sha256Hex(pass);
+    if(hex === PASS_HASH_HEX){
+      sessionStorage.setItem(UNLOCK_KEY, "1");
+      hideLock();
+      render();
+      return;
+    }
+    alert("Nieprawidłowe hasło.");
+    passInput.focus();
+    passInput.select();
+  }
+
+  function wipeAndStayLocked(){
+    if(!confirm("Na pewno wyczyścić dane lokalne?")) return;
+    records = [];
+    localStorage.removeItem(STORAGE_KEY);
+    render();
+  }
+
+  // ===== OVERVIEW =====
+  function openOverview(){
+    const filtered = getFilteredRecords();
+    const q = (searchInput.value || "").trim();
+    const total = filtered.length;
+    const bad = filtered.filter(r => isBlacklisted(r.vin)).length;
+
+    overviewInfo.textContent = q
+      ? `Filtr aktywny: "${q}" • Pozycji: ${total} • VIN na "L": ${bad}`
+      : `Pozycji: ${total} • VIN na "L": ${bad}`;
+
+    const rows = filtered.map(r => {
+      const cls = isBlacklisted(r.vin) ? "hl-bad" : "";
+      return `
+        <tr class="${cls}">
+          <td>${escapeHtml(r.owner)}</td>
+          <td>${escapeHtml(r.make)}</td>
+          <td>${escapeHtml(r.model)}</td>
+          <td class="vin">${escapeHtml(r.vin)}</td>
+        </tr>
+      `;
+    }).join("");
+
+    overviewBody.innerHTML = rows || `<tr><td colspan="4" class="muted" style="padding:14px;">Brak danych do pokazania.</td></tr>`;
+
+    overviewBackdrop.style.display = "flex";
+    overviewBackdrop.setAttribute("aria-hidden", "false");
+  }
+
+  function closeOverview(){
+    overviewBackdrop.style.display = "none";
+    overviewBackdrop.setAttribute("aria-hidden", "true");
+  }
+
+  function exportOverviewCSVToClipboard(){
+    const filtered = getFilteredRecords();
+    const header = ["Właściciel","Marka","Model","VIN"];
+    const lines = [header.join(";")].concat(
+      filtered.map(r => [
+        (r.owner||"").replaceAll(";"," "),
+        (r.make||"").replaceAll(";"," "),
+        (r.model||"").replaceAll(";"," "),
+        (r.vin||"").replaceAll(";"," ")
+      ].join(";"))
+    );
+    const csv = lines.join("\n");
+
+    navigator.clipboard?.writeText(csv)
+      .then(() => alert("Skopiowano CSV do schowka ✅"))
+      .catch(() => alert("Nie mogę skopiować do schowka w tej przeglądarce."));
+  }
+
+  function buildPdfStage(){
+    const filtered = getFilteredRecords();
+
+    const now = new Date();
+    const q = (searchInput.value || "").trim();
+    const total = filtered.length;
+    const bad = filtered.filter(r => isBlacklisted(r.vin)).length;
+
+    const rows = filtered.map(r => {
+      const cls = isBlacklisted(r.vin) ? "hl-bad" : "";
+      return `
+        <tr class="${cls}">
+          <td>${escapeHtml(r.owner)}</td>
+          <td>${escapeHtml(r.make)}</td>
+          <td>${escapeHtml(r.model)}</td>
+          <td class="vin">${escapeHtml(r.vin)}</td>
+        </tr>
+      `;
+    }).join("");
+
+    pdfStage.innerHTML = `
+      <h2>Spis pojazdów AMW — Całe zestawienie</h2>
+      <div class="meta">
+        <div>Data: ${now.toLocaleString("pl-PL")}</div>
+        <div>${q ? `Filtr: "${escapeHtml(q)}"` : "Bez filtra"} • Pozycji: ${total} • VIN na "L": ${bad}</div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Właściciel</th>
+            <th>Marka</th>
+            <th>Model</th>
+            <th>VIN</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows || `<tr><td colspan="4">Brak danych.</td></tr>`}
+        </tbody>
+      </table>
+
+      <div class="foot">
+        <div>Wiersze z VIN na "L" są oznaczone na czerwono.</div>
+        <div>Wygenerowano automatycznie (lokalne dane przeglądarki).</div>
+      </div>
+    `;
+  }
+
+  async function exportPdf(){
+    // potrzebujemy bibliotek z CDN
+    if(!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF){
+      alert("Brakuje bibliotek PDF (html2canvas/jspdf). Sprawdź połączenie z internetem.");
+      return;
+    }
+
+    buildPdfStage();
+
+    // render do canvas
+    const canvas = await window.html2canvas(pdfStage, {
+      scale: 2,
+      backgroundColor: "#ffffff",
+      useCORS: true
+    });
+
+    const imgData = canvas.toDataURL("image/png");
+
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF("p", "mm", "a4");
+
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+
+    // dopasowanie obrazka do A4
+    const imgProps = pdf.getImageProperties(imgData);
+    const imgWidthMm = pageWidth;
+    const imgHeightMm = (imgProps.height * imgWidthMm) / imgProps.width;
+
+    // multipage, jeśli tabela jest długa
+    let heightLeft = imgHeightMm;
+    let position = 0;
+
+    pdf.addImage(imgData, "PNG", 0, position, imgWidthMm, imgHeightMm);
+    heightLeft -= pageHeight;
+
+    while(heightLeft > 2){
+      pdf.addPage();
+      position = - (imgHeightMm - heightLeft);
+      pdf.addImage(imgData, "PNG", 0, position, imgWidthMm, imgHeightMm);
+      heightLeft -= pageHeight;
+    }
+
+    const stamp = new Date().toISOString().slice(0,19).replaceAll(":","-");
+    pdf.save(`woin_calosc_zestawienie_${stamp}.pdf`);
+  }
+
+  // ===== EVENTS =====
+  addBtn.addEventListener("click", addRecord);
+  vinEl.addEventListener("keydown", (e) => { if(e.key === "Enter") addRecord(); });
+
+  exportBtn.addEventListener("click", exportJson);
+  exportPdfBtn.addEventListener("click", exportPdf);
+
+  overviewBtn.addEventListener("click", openOverview);
+  overviewClose.addEventListener("click", closeOverview);
+  overviewBackdrop.addEventListener("click", (e) => { if(e.target === overviewBackdrop) closeOverview(); });
+  overviewPdfBtn.addEventListener("click", exportPdf);
+  overviewCopyBtn.addEventListener("click", exportOverviewCSVToClipboard);
+
+  importBtn.addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", (e) => {
+    const f = e.target.files?.[0];
+    if(f) importJsonFile(f);
+  });
+
+  clearAllBtn.addEventListener("click", clearAll);
+  printBlackBtn.addEventListener("click", printBlacklist);
+
+  sortBtn.addEventListener("click", sortByVin);
+  dedupeBtn.addEventListener("click", dedupe);
+
+  searchInput.addEventListener("input", render);
+  clearSearchBtn.addEventListener("click", () => { searchInput.value = ""; render(); searchInput.focus(); });
+
+  lockBtn.addEventListener("click", lock);
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if(!btn) return;
+    const tr = btn.closest("tr");
+    if(!tr) return;
+
+    const id = tr.getAttribute("data-id");
+    const act = btn.getAttribute("data-act");
+    if(!id || !act) return;
+
+    if(act === "del") deleteRecord(id);
+    if(act === "copy") copyVin(id);
+    if(act === "edit") openEditOwner(id);
+  });
+
+  // Modal (edit) events
+  modalClose.addEventListener("click", closeModal);
+  modalCancel.addEventListener("click", closeModal);
+  modalSave.addEventListener("click", saveEditOwner);
+  editOwnerInput.addEventListener("keydown", (e) => { if(e.key === "Enter") saveEditOwner(); });
+  modalBackdrop.addEventListener("click", (e) => {
+    if(e.target === modalBackdrop) closeModal();
+  });
+
+  // Lock events
+  unlockBtn.addEventListener("click", tryUnlock);
+  passInput.addEventListener("keydown", (e) => { if(e.key === "Enter") tryUnlock(); });
+  unlockResetBtn.addEventListener("click", wipeAndStayLocked);
+
+  // ===== INIT =====
+  load();
+
+  if(!isUnlocked()){
+    showLock();
+  }else{
+    render();
+  }
+})();
+</script>
+</body>
+</html>
